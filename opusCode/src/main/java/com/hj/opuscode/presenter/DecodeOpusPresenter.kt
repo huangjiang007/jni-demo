@@ -16,7 +16,9 @@ interface DecodeOpusPresenter {
 
     companion object {
         private val TAG: String get() = DecodeOpusPresenter::class.java.simpleName
-        const val BUFFER_LENGTH = 80
+        const val OPUS_FRAME_SIZE_BYTES = 40
+        const val PCM_FRAME_SIZE_SHORTS = 320
+        const val BUFFER_LENGTH = OPUS_FRAME_SIZE_BYTES
         private var isCancel = false
         private var decodeOpusFilePath: String? = null
         var audioSampleRate = 16000
@@ -86,9 +88,18 @@ interface DecodeOpusPresenter {
                 Log.i(TAG, "OpusFileDecoder compare")
                 break
             } else {
+                if (needDecoder && read != bufferArray.size) {
+                    Log.w(TAG, "skip incomplete frame: expected=${bufferArray.size}, actual=$read")
+                    continue
+                }
                 if (needDecoder) {
-                    val decodeBufferArray = ShortArray(bufferArray.size * 4)
-                    val size = tntOpusUtils.decode(decoderHandler, bufferArray, decodeBufferArray)
+                    val decodeBufferArray = ShortArray(PCM_FRAME_SIZE_SHORTS)
+                    val size = tntOpusUtils.decode(
+                        decoderHandler,
+                        bufferArray,
+                        decodeBufferArray,
+                        PCM_FRAME_SIZE_SHORTS
+                    )
                     if (size > 0) {
                         val decodeArray = ShortArray(size)
                         System.arraycopy(decodeBufferArray, 0, decodeArray, 0, size)
@@ -98,7 +109,7 @@ interface DecodeOpusPresenter {
                         break
                     }
                 } else {
-                    opusDecode(byteArrayToShortArray(bufferArray))
+                    opusDecode(byteArrayToShortArray(bufferArray.copyOf(read)))
                 }
             }
         }

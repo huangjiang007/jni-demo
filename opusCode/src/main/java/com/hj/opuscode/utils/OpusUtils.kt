@@ -29,7 +29,7 @@ class OpusUtils {
     external fun createEncoder(sampleRateInHz:Int, channelConfig:Int, complexity:Int): Long
     external fun createDecoder(sampleRateInHz:Int, channelConfig:Int): Long
     external fun encode(handle: Long, lin: ShortArray, offset: Int, encoded: ByteArray): Int
-    external fun decode(handle: Long, encoded: ByteArray, lin: ShortArray): Int
+    external fun decode(handle: Long, encoded: ByteArray, lin: ShortArray, frameSize: Int): Int
     external fun destroyEncoder(handle: Long)
     external fun destroyDecoder(handle: Long)
 }

@@ -18,8 +18,8 @@ JNIEXPORT jlong JNICALL Java_com_hj_opuscode_utils_OpusUtils_createEncoder
     if (pOpusEnc) {
         opus_encoder_ctl(pOpusEnc, OPUS_SET_VBR(0));//0:CBR, 1:VBR
         opus_encoder_ctl(pOpusEnc, OPUS_SET_VBR_CONSTRAINT(true));
-//        opus_encoder_ctl(pOpusEnc, OPUS_SET_BITRATE(16000)); // 测试
-        opus_encoder_ctl(pOpusEnc, OPUS_SET_BITRATE(32000)); //ok
+        opus_encoder_ctl(pOpusEnc, OPUS_SET_BITRATE(16000)); // 测试
+//        opus_encoder_ctl(pOpusEnc, OPUS_SET_BITRATE(16000)); // ok
         opus_encoder_ctl(pOpusEnc, OPUS_SET_COMPLEXITY(complexity));//8    0~10
         opus_encoder_ctl(pOpusEnc, OPUS_SET_SIGNAL(OPUS_SIGNAL_VOICE));
         opus_encoder_ctl(pOpusEnc, OPUS_SET_LSB_DEPTH(16));
@@ -45,9 +45,12 @@ JNIEXPORT jint JNICALL Java_com_hj_opuscode_utils_OpusUtils_encode
     jsize nSampleSize = env->GetArrayLength(samples);
     jbyte *pBytes = env->GetByteArrayElements(bytes, 0);
     jsize nByteSize = env->GetArrayLength(bytes);
-    if (nSampleSize - offset < 320 || nByteSize <= 0)
+    if (nSampleSize - offset < 320 || nByteSize <= 0) {
+        env->ReleaseShortArrayElements(samples, pSamples, 0);
+        env->ReleaseByteArrayElements(bytes, pBytes, 0);
         return 0;
-    int nRet = opus_encode(pEnc, pSamples + offset, nSampleSize, (unsigned char *) pBytes,
+    }
+    int nRet = opus_encode(pEnc, pSamples + offset, 320, (unsigned char *) pBytes,
                            nByteSize);
     env->ReleaseShortArrayElements(samples, pSamples, 0);
     env->ReleaseByteArrayElements(bytes, pBytes, 0);
@@ -55,7 +58,7 @@ JNIEXPORT jint JNICALL Java_com_hj_opuscode_utils_OpusUtils_encode
 }
 JNIEXPORT jint JNICALL Java_com_hj_opuscode_utils_OpusUtils_decode
         (JNIEnv *env, jobject thiz, jlong pOpusDec, jbyteArray bytes,
-         jshortArray samples) {
+         jshortArray samples, jint frameSize) {
     OpusDecoder *pDec = (OpusDecoder *) pOpusDec;
     if (!pDec || !samples || !bytes)
         return 0;
@@ -63,10 +66,12 @@ JNIEXPORT jint JNICALL Java_com_hj_opuscode_utils_OpusUtils_decode
     jbyte *pBytes = env->GetByteArrayElements(bytes, 0);
     jsize nByteSize = env->GetArrayLength(bytes);
     jsize nShortSize = env->GetArrayLength(samples);
-    if (nByteSize <= 0 || nShortSize <= 0) {
+    if (nByteSize <= 0 || nShortSize <= 0 || frameSize <= 0 || nShortSize < frameSize) {
+        env->ReleaseShortArrayElements(samples, pSamples, 0);
+        env->ReleaseByteArrayElements(bytes, pBytes, 0);
         return -1;
     }
-    int nRet = opus_decode(pDec, (unsigned char *) pBytes, nByteSize, pSamples, nShortSize, 0);
+    int nRet = opus_decode(pDec, (unsigned char *) pBytes, nByteSize, pSamples, frameSize, 0);
     env->ReleaseShortArrayElements(samples, pSamples, 0);
     env->ReleaseByteArrayElements(bytes, pBytes, 0);
     return nRet;

@@ -37,7 +37,7 @@ class OpusTestActivity : AppCompatActivity(), View.OnClickListener, OpusPlayTask
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_opus_text)
         val APP_RECORDER_FILE_PATH: String = getExternalFilesDir(null).toString() + File.separator + "opusaudiodemo" + File.separator
-        recorderFilePath = APP_RECORDER_FILE_PATH + "recorder.ops"
+        recorderFilePath = APP_RECORDER_FILE_PATH + "opusVoice_1782973126960.ops"
         recorderPcmFilePath = APP_RECORDER_FILE_PATH + "recorder.pcm"
         recorderDecodedPcmFilePath = APP_RECORDER_FILE_PATH + "recorderDecoded.pcm"//解码后的PCM文件
         audioManager = getSystemService(AudioManager::class.java)

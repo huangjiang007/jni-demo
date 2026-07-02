@@ -1,5 +1,5 @@
 /*
- * Coding by Zhonghua. from 18-9-30 上午11:04.
+ * Coding by Zhonghua. from 18-9-30.
  */
 
 package com.hj.opuscode.utils
@@ -9,6 +9,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import com.hj.opuscode.presenter.DecodeOpusPresenter.Companion.BUFFER_LENGTH
 import com.hj.opuscode.presenter.DecodeOpusPresenter.Companion.DEFAULT_OPUS_CHANNEL
+import com.hj.opuscode.presenter.DecodeOpusPresenter.Companion.PCM_FRAME_SIZE_SHORTS
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -24,7 +25,7 @@ class OpusRecorderTask(
 
     private var audioRecord: AudioRecord
     private var isRecorder = false
-    private var audioBuffer: ByteArray = ByteArray(BUFFER_LENGTH * 8)//每次编码640的数据也就是10ms
+    private var audioBuffer: ByteArray = ByteArray(PCM_FRAME_SIZE_SHORTS * 2)
 
     init {
         val bufferSize: Int = AudioRecord.getMinBufferSize(
@@ -65,19 +66,19 @@ class OpusRecorderTask(
         val fileOutputStream = FileOutputStream(file, true)
         val filePcmOutputStream = FileOutputStream(filePcm, true)
 
-        val fileOpusBufferedOutputStream = BufferedOutputStream(fileOutputStream)//默认buffer大小8192
+        val fileOpusBufferedOutputStream = BufferedOutputStream(fileOutputStream)
         val filePcmBufferedOutputStream = BufferedOutputStream(filePcmOutputStream)
 
         val opusUtils = OpusUtils()
         val createEncoder =
-            opusUtils.createEncoder(defaultAudioSampleRate, DEFAULT_OPUS_CHANNEL, 3) // 默认 3
+            opusUtils.createEncoder(defaultAudioSampleRate, DEFAULT_OPUS_CHANNEL, 3)
 
         while (isRecorder) {
-            val curShortSize = audioRecord.read(audioBuffer, 0, audioBuffer.size)
-            if (curShortSize > 0 && curShortSize <= audioBuffer.size) {
-                filePcmBufferedOutputStream.write(audioBuffer)//同时保存PCM以对比检查问题
+            val readSize = audioRecord.read(audioBuffer, 0, audioBuffer.size)
+            if (readSize == audioBuffer.size) {
+                filePcmBufferedOutputStream.write(audioBuffer, 0, readSize)
 
-                val byteArray = ByteArray(audioBuffer.size / 8)//编码后大小减小8倍
+                val byteArray = ByteArray(BUFFER_LENGTH)
                 val encodeSize = opusUtils.encode(
                     createEncoder,
                     Uilts.byteArrayToShortArray(audioBuffer),
@@ -85,11 +86,9 @@ class OpusRecorderTask(
                     byteArray
                 )
                 if (encodeSize > 0) {
-                    val decodeArray = ByteArray(encodeSize)
-                    System.arraycopy(byteArray, 0, decodeArray, 0, encodeSize)
-                    fileOpusBufferedOutputStream.write(decodeArray)//写入OPUS
-                } else {
-
+                    val encodedFrame = ByteArray(encodeSize)
+                    System.arraycopy(byteArray, 0, encodedFrame, 0, encodeSize)
+                    fileOpusBufferedOutputStream.write(encodedFrame)
                 }
             }
         }
@@ -101,5 +100,4 @@ class OpusRecorderTask(
         fileOpusBufferedOutputStream.close()
         fileOutputStream.close()
     }
-
 }
